@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 6 Schedule Viewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #f72585;
+            --text: #2b2d42;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+            --border-radius: 20px;
+        }
+
+        .dark-mode {
+            --primary: #4cc9f0;
+            --secondary: #4895ef;
+            --accent: #f72585;
+            --text: #f8f9fa;
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: var(--transition);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            animation: fadeInDown 1s ease;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            position: relative;
+            display: inline-block;
+        }
+
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            transform: scaleX(0);
+            transform-origin: right;
+            transition: transform 0.3s ease;
+            border-radius: 3px;
+        }
+
+        h1:hover::after {
+            transform: scaleX(1);
+            transform-origin: left;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .class-selector {
+            background: var(--card-bg);
+            border: 2px solid var(--primary);
+            color: var(--text);
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px var(--shadow);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .class-selector select {
+            appearance: none;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+            outline: none;
+        }
+
+        .theme-toggle {
+            background: var(--card-bg);
+            border: 2px solid var(--primary);
+            color: var(--text);
+            padding: 12px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 10px var(--shadow);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+        }
+
+        .theme-toggle:hover, .class-selector:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px var(--shadow);
+        }
+
+        .theme-toggle:active, .class-selector:active {
+            transform: translateY(0);
+        }
+
+        .class-info {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 15px 25px;
+            box-shadow: 0 5px 15px var(--shadow);
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.1rem;
+            animation: fadeIn 1s ease;
+        }
+
+        .class-info.highlight {
+            background: linear-gradient(45deg, rgba(67, 97, 238, 0.1), rgba(247, 37, 133, 0.1));
+            border-left: 4px solid var(--primary);
+        }
+
+        .schedule-container {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: 0 10px 30px var(--shadow);
+            margin-bottom: 30px;
+            animation: fadeInUp 1s ease;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+        }
+
+        th {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            font-weight: 600;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        th::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: 0.5s;
+        }
+
+        th:hover::before {
+            left: 100%;
+        }
+
+        tr:nth-child(even) {
+            background-color: rgba(128, 128, 128, 0.05);
+        }
+
+        td:first-child {
+            font-weight: 600;
+            background-color: rgba(67, 97, 238, 0.1);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .time-cell {
+            font-weight: 600;
+            background-color: rgba(67, 97, 238, 0.1);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .highlight {
+            background-color: rgba(247, 37, 133, 0.15);
+            font-weight: 600;
+            border-radius: 10px;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 20px 0;
+            text-align: center;
+            color: var(--text);
+            opacity: 0.8;
+            font-size: 0.9rem;
+            animation: fadeIn 1.5s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Smooth corners for all elements */
+        .schedule-container, .theme-toggle, .class-selector, .class-info, th, td, .highlight {
+            border-radius: 12px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 900px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .controls {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 768px) {
+            th, td {
+                padding: 10px 5px;
+                font-size: 0.85rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .schedule-container {
+                border-radius: 16px;
+                padding: 20px;
+            }
+            
+            .class-info {
+                font-size: 1rem;
+                padding: 12px 20px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .controls {
+                flex-direction: column;
+            }
+            
+            .class-selector, .theme-toggle {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            th, td {
+                padding: 8px 3px;
+                font-size: 0.75rem;
+            }
+            
+            .schedule-container {
+                padding: 15px;
+                border-radius: 14px;
+            }
+            
+            h1 {
+                font-size: 1.7rem;
+            }
+            
+            .theme-toggle, .class-selector {
+                padding: 10px 15px;
+                font-size: 0.9rem;
+            }
+            
+            .class-info {
+                font-size: 0.9rem;
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Grade 6 Schedule Viewer</h1>
+            <div class="controls">
+                <div class="class-selector">
+                    <select id="classSelect">
+                        <option value="6A">6A - Ms. MacDonald (Room 16)</option>
+                        <option value="6B" selected>6B - Ms. Clarke (Room 19)</option>
+                        <option value="6C">6C - Mr. Clarke (Room 20)</option>
+                    </select>
+                </div>
+                <button class="theme-toggle" id="themeToggle">
+                    <span>🌙</span> Dark Mode
+                </button>
+            </div>
+        </header>
+        
+        <div class="class-info" id="classInfo">
+            6B - Ms. Clarke's Homeroom (Room 19)
+        </div>
+        
+        <main class="schedule-container">
+            <table id="scheduleTable">
+                <!-- Content will be populated by JavaScript -->
+            </table>
+        </main>
+        
+        <footer>
+            <p>Made by Havish • All Rights Reserved</p>
+        </footer>
+    </div>
+
+    <script>
+        // Schedule data for each class
+        const schedules = {
+            '6A': {
+                info: "6A - Ms. MacDonald's Homeroom (Room 16)",
+                schedule: [
+                    ['8:40 – 8:45', 'Homeroom', 'Homeroom', 'Homeroom', 'Homeroom', 'Homeroom'],
+                    ['8:45 – 9:15', 'Phys Ed', 'Phys Ed', 'Phys Ed', 'Phys Ed', 'Phys Ed'],
+                    ['9:15 – 9:55', 'Science', 'Language Arts', 'Math', 'Science', 'Option rm. 20'],
+                    ['9:55 – 10:15', 'Language Arts', 'Math', 'Science', 'Language Arts', 'Option rm. 19'],
+                    ['10:15 – 10:30', 'RECESS', '', '', '', 'Nutrition Break'],
+                    ['10:30 – 10:50', 'Language Arts', 'Math', 'Science', 'Language Arts', 'Music'],
+                    ['10:50 – 11:30', 'Math', 'Science', 'Language Arts', 'Math', 'Option rm. 16'],
+                    ['11:30 – 12:00', 'Music', 'flex', 'flex', 'flex', ''],
+                    ['12:00 – 12:45', 'LUNCH', '', '', '', 'DISMISSAL'],
+                    ['12:45 – 1:15', 'Silent Reading', 'Language Arts', 'Silent Reading', 'Social Studies', ''],
+                    ['1:15 – 1:55', 'Social Studies', 'Math', 'Math', 'Language Arts', ''],
+                    ['1:55 – 2:35', 'Language Arts', 'Social Studies', 'Science', 'Math', ''],
+                    ['2:35 – 3:15', 'Math', 'Music', 'Language Arts', 'Silent Reading', ''],
+                    ['3:15', 'DISMISSAL', '', '', '', '']
+                ]
+            },
+            '6B': {
+                info: "6B - Ms. Clarke's Homeroom (Room 19)",
+                schedule: [
+                    ['8:40 – 8:45', 'Homeroom', 'Homeroom', 'Homeroom', 'Homeroom', 'Homeroom'],
+                    ['8:45 – 9:15', 'Phys Ed', 'Phys Ed', 'Phys Ed', 'Phys Ed', 'Phys Ed'],
+                    ['9:15 – 9:55', 'Math', 'Science', 'Language Arts', 'Math', 'Option rm. 16'],
+                    ['9:55 – 10:15', 'Science', 'Language Arts', 'Math', 'Science', 'Option rm. 20'],
+                    ['10:15 – 10:30', 'RECESS', '', '', '', 'Nutrition Break'],
+                    ['10:30 – 10:50', 'Science', 'Language Arts', 'Math', 'Science', 'Option rm. 19'],
+                    ['10:50 – 11:30', 'Language Arts', 'Math', 'Science', 'Language Arts', 'Music'],
+                    ['11:30 – 12:00', 'flex', 'Music', 'flex', 'Music', 'Option rm. 19'],
+                    ['12:00 – 12:45', 'LUNCH', '', '', '', 'DISMISSAL'],
+                    ['12:45 – 1:15', 'Silent Reading', 'Science', 'Silent Reading', 'Math', ''],
+                    ['1:15 – 1:55', 'Math', 'Language Arts', 'Language Arts', 'Science', ''],
+                    ['1:55 – 2:35', 'Science', 'Math', 'Math', 'Language Arts', ''],
+                    ['2:35 – 3:15', 'Language Arts', 'Silent Reading', 'Science', 'Silent Reading', ''],
+                    ['3:15', 'DISMISSAL', '', '', '', '']
+                ]
+            },
+            '6C': {
+                info: "6C - Mr. Clarke's Homeroom (Room 20)",
+                schedule: [
+                    ['8:40 – 8:45', 'Homeroom', 'Homeroom', 'Homeroom', 'Homeroom', 'Homeroom'],
+                    ['8:45 – 9:15', 'Phys Ed', 'Phys Ed', 'Phys Ed', 'Phys Ed', 'Phys Ed'],
+                    ['9:15 – 9:55', 'Language Arts', 'Math', 'Science', 'Language Arts', 'Option rm. 19'],
+                    ['9:55 – 10:15', 'Math', 'Science', 'Language Arts', 'Math', 'Option rm. 16'],
+                    ['10:15 – 10:30', 'RECESS', '', '', '', 'Nutrition Break'],
+                    ['10:30 – 10:50', 'Math', 'Science', 'Language Arts', 'Math', 'Option rm. 20'],
+                    ['10:50 – 11:30', 'Science', 'Language Arts', 'Math', 'Science', ''],
+                    ['11:30 – 12:00', 'flex', 'flex', 'Music', 'Silent Reading', 'Music'],
+                    ['12:00 – 12:45', 'LUNCH', '', '', '', 'DISMISSAL'],
+                    ['12:45 – 1:15', 'Silent Reading', 'Math', 'Silent Reading', 'Language Arts', ''],
+                    ['1:15 – 1:55', 'Language Arts', 'Science', 'Science', 'Math', ''],
+                    ['1:55 – 2:35', 'Math', 'Language Arts', 'Language Arts', 'Social Studies', ''],
+                    ['2:35 – 3:15', 'Social Studies', 'Silent Reading', 'Math', 'Music', ''],
+                    ['3:15', 'DISMISSAL', '', '', '', '']
+                ]
+            }
+        };
+
+        // DOM elements
+        const classSelect = document.getElementById('classSelect');
+        const classInfo = document.getElementById('classInfo');
+        const scheduleTable = document.getElementById('scheduleTable');
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+
+        // Initialize the page with 6B schedule
+        renderSchedule('6B');
+
+        // Event listener for class selection
+        classSelect.addEventListener('change', (e) => {
+            renderSchedule(e.target.value);
+        });
+
+        // Function to render the schedule
+        function renderSchedule(className) {
+            const scheduleData = schedules[className];
+            
+            // Update class info
+            classInfo.textContent = scheduleData.info;
+            
+            // Add highlight animation to class info
+            classInfo.classList.remove('highlight');
+            setTimeout(() => {
+                classInfo.classList.add('highlight');
+            }, 10);
+            
+            // Clear the table
+            scheduleTable.innerHTML = '';
+            
+            // Create table header
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            
+            // Add time header
+            const timeHeader = document.createElement('th');
+            timeHeader.textContent = 'Time';
+            headerRow.appendChild(timeHeader);
+            
+            // Add day headers
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+            days.forEach(day => {
+                const th = document.createElement('th');
+                th.textContent = day;
+                headerRow.appendChild(th);
+            });
+            
+            thead.appendChild(headerRow);
+            scheduleTable.appendChild(thead);
+            
+            // Create table body
+            const tbody = document.createElement('tbody');
+            
+            // Add schedule rows
+            scheduleData.schedule.forEach((rowData, rowIndex) => {
+                const row = document.createElement('tr');
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(-20px)';
+                
+                rowData.forEach((cellData, cellIndex) => {
+                    const cell = document.createElement(cellIndex === 0 ? 'td' : 'td');
+                    
+                    if (cellIndex === 0) {
+                        cell.className = 'time-cell';
+                    }
+                    
+                    // Check if this is a special cell (recess, lunch, dismissal)
+                    if (cellData === 'RECESS' || cellData === 'LUNCH' || cellData === 'DISMISSAL' || 
+                        (cellData.includes('Nutrition Break') && cellIndex > 0)) {
+                        // For special cells that span multiple columns
+                        if (cellData === 'RECESS' && cellIndex === 1) {
+                            cell.textContent = cellData;
+                            cell.className = 'highlight';
+                            cell.setAttribute('colspan', '4');
+                            // Skip next 3 cells
+                            for (let i = 0; i < 3; i++) {
+                                rowData[cellIndex + i + 1] = '';
+                            }
+                        } else if (cellData === 'LUNCH' && cellIndex === 1) {
+                            cell.textContent = cellData;
+                            cell.className = 'highlight';
+                            cell.setAttribute('colspan', '4');
+                            // Skip next 3 cells
+                            for (let i = 0; i < 3; i++) {
+                                rowData[cellIndex + i + 1] = '';
+                            }
+                        } else if (cellData === 'DISMISSAL' && cellIndex === 1) {
+                            cell.textContent = cellData;
+                            cell.className = 'highlight';
+                            cell.setAttribute('colspan', '4');
+                            // Skip next 3 cells
+                            for (let i = 0; i < 3; i++) {
+                                rowData[cellIndex + i + 1] = '';
+                            }
+                        } else if (cellData && cellIndex > 0) {
+                            cell.textContent = cellData;
+                            if (cellData === 'RECESS' || cellData === 'LUNCH' || cellData === 'DISMISSAL' || cellData.includes('Nutrition Break')) {
+                                cell.className = 'highlight';
+                            }
+                        }
+                    } else {
+                        cell.textContent = cellData;
+                    }
+                    
+                    row.appendChild(cell);
+                });
+                
+                tbody.appendChild(row);
+                
+                // Animate row appearance
+                setTimeout(() => {
+                    row.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                    row.style.opacity = '1';
+                    row.style.transform = 'translateX(0)';
+                }, 100 + (rowIndex * 50));
+            });
+            
+            scheduleTable.appendChild(tbody);
+        }
+
+        // Theme toggle functionality
+        // Check for saved theme preference or respect OS preference
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            body.classList.add('dark-mode');
+            themeToggle.innerHTML = '<span>☀️</span> Light Mode';
+        }
+        
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                themeToggle.innerHTML = '<span>☀️</span> Light Mode';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeToggle.innerHTML = '<span>🌙</span> Dark Mode';
+                localStorage.setItem('theme', 'light');
+            }
+        });
+    </script>
+</body>
+</html>
